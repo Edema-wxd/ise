@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveEntry } from "./actions";
+import { PhotoUpload, Thumb } from "./photo-upload";
 import type { EditorState } from "./state";
 import styles from "./studio.module.css";
 
@@ -252,7 +253,7 @@ export function EntryForm<R>({
   );
 }
 
-/** The image-link field every kind has. */
+/** The lead photo every kind has: upload one, or paste a link. */
 export function ImageField<R extends { image: string }>({
   editor,
   label,
@@ -260,20 +261,40 @@ export function ImageField<R extends { image: string }>({
   editor: EntryEditor<R>;
   label: string;
 }) {
-  const { draft, update, errors, field, described } = editor;
-  return field(
-    "image",
-    label,
-    <input
-      id="image"
-      type="url"
-      className={styles.input}
-      value={draft.image}
-      placeholder="https://ok2jcu82ma.ufs.sh/f/…"
-      onChange={(event) => update((current) => ({ ...current, image: event.target.value }))}
-      aria-invalid={errors.image ? true : undefined}
-      aria-describedby={described("image", true)}
-    />,
-    "From the UploadThing dashboard. Empty shows the pattern.",
+  const { draft, update, errors, field, described, pending } = editor;
+  const set = (image: string) => update((current) => ({ ...current, image }));
+  return (
+    <div className={styles.photo}>
+      <div className={styles.photoRow}>
+        <Thumb src={draft.image} />
+        <div className={styles.photoFields}>
+          {field(
+            "image",
+            label,
+            <input
+              id="image"
+              type="url"
+              className={styles.input}
+              value={draft.image}
+              placeholder="https://…ufs.sh/f/…"
+              onChange={(event) => set(event.target.value)}
+              aria-invalid={errors.image ? true : undefined}
+              aria-describedby={described("image", true)}
+            />,
+            "Upload one below, or paste an UploadThing link. Empty shows the pattern.",
+          )}
+          <PhotoUpload
+            label={draft.image ? "Replace photo" : "Upload photo"}
+            disabled={pending}
+            onUploaded={([photo]) => photo && set(photo.src)}
+          />
+          {draft.image ? (
+            <button type="button" className={`${styles.textButton} ${styles.alignStart}`} onClick={() => set("")}>
+              Remove photo
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }

@@ -164,16 +164,30 @@ at the same aspect ratio, labelled "Photography to come" — so dropping a URL
 in swaps the photograph in without the layout shifting. See
 [public/photography/README.md](public/photography/README.md) for the workflow.
 
-- `UPLOADTHING_APP_ID` pins [next.config.mjs](next.config.mjs) to your own
-  `<APP_ID>.ufs.sh` subdomain. Unset, any `*.ufs.sh` host is allowed, which is
-  fine locally and should be narrowed in production.
-- `UPLOADTHING_TOKEN` is only needed for uploads made **through the app**.
-  Uploading from the UploadThing dashboard needs nothing here.
-- [app/api/uploadthing/core.ts](app/api/uploadthing/core.ts) is **closed by
-  default**. The site has no accounts, and an open upload route is a liability,
-  so every upload is rejected unless `UPLOADTHING_UPLOAD_SECRET` is set and
-  presented. Open it only when there is a studio-facing uploader to put behind
-  it, and swap the shared secret for a real session check then.
+Photos are uploaded from the studio editors. Every lead-photo field has an
+upload button; each piece takes several photos at once; and **New pieces
+from photos** turns a batch of photos into one piece each, named from the
+file, so a whole collection can go in at once and be filled in after. Drag
+and drop works on all of them. An upload only puts the URL into the draft:
+save and publish as usual. Pasting a link by hand still works.
+
+- **Access.** [app/api/uploadthing/core.ts](app/api/uploadthing/core.ts)
+  runs `getStudioAccess()` (session plus `STUDIO_EMAILS`) before UploadThing
+  hands out an upload URL, and answers 403 otherwise. It fails closed.
+- **What it takes.** JPEG, PNG or WebP, up to 16 MB, 40 at a time. HEIC is
+  refused with a message, because `next/image` cannot resize it and most
+  browsers cannot show it. The rules live in
+  [lib/studio/photos.ts](lib/studio/photos.ts) and the route; keep them in
+  step.
+- **Alt text is required** on every piece photo before the collection can
+  publish. Lead photos take theirs from the entry's name.
+- **Removing a photo** from a piece takes it off the site, not off
+  UploadThing: older revisions may still point at it. Clear unused files from
+  the UploadThing dashboard if storage matters.
+- `UPLOADTHING_TOKEN` must be set in the app's environment for uploads to
+  work. `UPLOADTHING_APP_ID` pins [next.config.mjs](next.config.mjs) to your
+  own `<APP_ID>.ufs.sh` subdomain; unset, any `*.ufs.sh` host is allowed,
+  which should be narrowed in production.
 
 ## Design
 
@@ -210,8 +224,7 @@ aspect ratios it uses.
 - **Link preview.** [app/opengraph-image.png](app/opengraph-image.png) is a
   capture of the home page with placeholder copy and no photography. Replace
   it once the real hero is in.
-- **Upload route.** Closed by default. Needs an auth decision before any
-  studio-facing uploader is built.
+- **Uploads.** Set `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` on the host.
 - **Analytics and hosting.** Still outstanding.
 - **Dependency advisories.** Next is on 16.4.3, past the critical advisories
   in 16.0 to 16.4.0. `npm audit` still reports high-severity issues in `zod`
