@@ -9,14 +9,21 @@ photography, use UploadThing.
 
 ## Getting an image onto the site
 
-1. Upload it in the UploadThing dashboard. No app configuration is needed for
-   this — the in-app upload route stays closed by default.
-2. Copy the file URL.
-3. Add it to the matching entry. Content lives in Postgres
-   (`content_entries`, see the main README), so that means the entry's draft
-   payload, then publish; the studio editor for this is Phase 4 of
-   [`docs/admin-plan.md`](../../docs/admin-plan.md). Before the database is
-   seeded, edit [`lib/content-seed.ts`](../../lib/content-seed.ts) instead:
+Upload it from the studio. Open the entry at `/studio/collections`,
+`/studio/projects` or `/studio/events`, then:
+
+- **Lead photo:** *Upload photo* under the photo link, or drop a file on it.
+- **A piece's photos:** *Upload photos* under that piece. Pick or drop
+  several at once; they are added in order, lead shot first.
+- **A batch of new pieces:** *New pieces from photos* at the bottom of the
+  pieces list. Each photo starts a piece named from its file, so name files
+  well (`wide-cuff.jpg` becomes "Wide cuff").
+
+Then write what each photo shows, **Save draft**, and **Publish**. Uploading
+alone changes nothing on the site.
+
+Uploading in the UploadThing dashboard and pasting the file URL still works
+too, for a file that is already there.
 
 Each collection's **pieces** take a list of `photos`, lead shot first. One
 photo shows on its own; two or more show as a row that swipes sideways:

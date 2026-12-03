@@ -1,6 +1,6 @@
 # Admin dashboard — build plan
 
-Status: Phases 1–3 built. Written 2026-10-21, revised 2026-10-22 after the
+Status: Phases 1–3 and 5 built, Phase 4 mostly. Written 2026-10-21, revised 2026-10-22 after the
 stack changed under it (see Decisions).
 
 An authenticated admin at `/admin` that (a) edits every piece of copy and data
@@ -32,7 +32,7 @@ adopted rather than replaced. What it changed is marked.
 | Auth mechanism | **Changed.** Neon Auth (Managed Better Auth) in [lib/auth/server.ts](../lib/auth/server.ts), not hand-rolled scrypt sessions. Users and sessions live in the `neon_auth` schema and branch with the database |
 | Admin location | **Changed.** `/studio`, with sign-in at `/auth/sign-in`. Not `/admin` |
 | Inbox read path | **Changed.** A Neon Function ([functions/inquiries.ts](../functions/inquiries.ts)), not direct SQL from the app |
-| Media | **Changed.** UploadThing, already wired and closed by default, not Vercel Blob |
+| Media | **Changed.** UploadThing, not Vercel Blob. Uploads open to the studio session only |
 | Hosting | **Open.** Vercel was chosen for the app, but the inbox Function and auth deploy through `neon deploy`. Two pipelines for one feature; worth settling before launch |
 | Content naming | **Changed.** `products` is now `collections` throughout |
 | New runtime deps | None added by this plan. `zod` was planned and not needed: the jsonb boundary is checked by hand-written guards in [lib/content.ts](../lib/content.ts) |
@@ -157,7 +157,7 @@ Handled by the adopted layer:
 - Neon Auth owns password hashing, sessions and the cookie. `NEON_AUTH_COOKIE_SECRET` is ours and must be 32+ characters.
 - `STUDIO_EMAILS` is the single-account allowlist; `STUDIO_ORIGINS` is the Function's CORS list, and needs the deployed origin before launch.
 - Server Actions carry Next's built-in origin check, so no separate CSRF token.
-- The UploadThing route is closed unless `UPLOADTHING_UPLOAD_SECRET` is set.
+- The UploadThing route refuses (403) anyone `getStudioAccess()` refuses.
 
 Still ours to do:
 
@@ -269,11 +269,22 @@ Copy still written into components: the contact page's aside and commission
 steps, the collection page's "Want one of these?" block, the 404 copy, and
 the per-page meta descriptions. Plus the inbox status columns from Phase 2.
 
-### 5 — Media
-UploadThing is already wired and closed by default. This phase opens it behind
-the studio session, adds the uploader and **required** alt text (an on-page
-SEO deliverable), and fills the `image` field that every piece, collection,
-project and event already carries.
+### 5 — Media — **done**
+The upload route ([app/api/uploadthing/core.ts](../app/api/uploadthing/core.ts))
+now checks `getStudioAccess()` in its middleware, replacing the shared secret,
+and refuses with 403. JPEG, PNG and WebP only (HEIC refused with a message),
+16 MB, 40 per batch, `awaitServerData: false` so the editor never waits on
+UploadThing's callback reaching the app.
+
+The uploader ([app/studio/photo-upload.tsx](../app/studio/photo-upload.tsx))
+uses `genUploader` from `uploadthing/client`, so no React adapter was added.
+It sits on every lead-photo field, under each piece (several at once), and as
+"New pieces from photos", which makes one piece per file for bulk entry.
+Thumbnails show beside each photo's fields. Alt text is required on piece
+photos to publish; lead photos keep taking theirs from the entry's name.
+
+Not done: deleting files from UploadThing when a photo is removed (revisions
+may still reference them), and a media library to reuse an uploaded photo.
 
 ### 6 — Hardening and launch
 Rate limiting on the public inquiry form — the standing pre-launch blocker.
