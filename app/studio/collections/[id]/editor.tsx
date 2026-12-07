@@ -1,8 +1,11 @@
 "use client";
 
+import { Fragment } from "react";
 import { TONE_NAMES } from "@/components/motif-field";
 import type { CollectionDraft, PhotoDraft, PieceDraft } from "@/lib/studio/kinds/collection";
+import { nameFromFile } from "@/lib/studio/photos";
 import { EntryForm, ImageField, move, rowKey, useEntryEditor } from "../../entry-editor";
+import { PhotoUpload, Thumb, type Uploaded } from "../../photo-upload";
 import styles from "../../studio.module.css";
 
 /* The collection editor: its fields. Saving, versions and guards are the
@@ -53,6 +56,35 @@ export function CollectionEditor({
     (shape ? reshape : update)((current) => ({
       ...current,
       pieces: current.pieces.map((piece, i) => (i === index ? change(piece) : piece)),
+    }));
+
+  /* Uploads finish after the click that started them, by which time pieces
+     may have moved. So their results find the piece by its row key, not by
+     the position it had when the upload began. */
+  const addPhotos = (pieceKey: number, uploaded: Uploaded[]) =>
+    reshape((current) => ({
+      ...current,
+      pieces: current.pieces.map((piece) =>
+        piece.key === pieceKey
+          ? { ...piece, photos: [...piece.photos, ...uploaded.map(({ src }) => ({ key: rowKey(), src, alt: "" }))] }
+          : piece,
+      ),
+    }));
+
+  /** One new piece per photo, named from its file, ready for its details. */
+  const addPieces = (uploaded: Uploaded[]) =>
+    reshape((current) => ({
+      ...current,
+      pieces: [
+        ...current.pieces,
+        ...uploaded.map(({ src, fileName }) => ({
+          key: rowKey(),
+          name: nameFromFile(fileName),
+          material: "",
+          dimension: "",
+          photos: [{ key: rowKey(), src, alt: "" }],
+        })),
+      ],
     }));
 
   return (
@@ -185,20 +217,22 @@ export function CollectionEditor({
               </div>
 
               <div className={styles.pieceFields}>
-                {(["name", "material", "dimension"] as const).map((key) =>
-                  field(
-                    `${base}.${key}`,
-                    { name: "Name", material: "Material", dimension: "Size" }[key],
-                    <input
-                      id={`${base}.${key}`}
-                      className={styles.input}
-                      value={piece[key]}
-                      onChange={(event) => setPiece(i, (p) => ({ ...p, [key]: event.target.value }))}
-                      aria-invalid={errors[`${base}.${key}`] ? true : undefined}
-                      aria-describedby={described(`${base}.${key}`)}
-                    />,
-                  ),
-                )}
+                {(["name", "material", "dimension"] as const).map((key) => (
+                  <Fragment key={key}>
+                    {field(
+                      `${base}.${key}`,
+                      { name: "Name", material: "Material", dimension: "Size" }[key],
+                      <input
+                        id={`${base}.${key}`}
+                        className={styles.input}
+                        value={piece[key]}
+                        onChange={(event) => setPiece(i, (p) => ({ ...p, [key]: event.target.value }))}
+                        aria-invalid={errors[`${base}.${key}`] ? true : undefined}
+                        aria-describedby={described(`${base}.${key}`)}
+                      />,
+                    )}
+                  </Fragment>
+                ))}
               </div>
 
               <div className={styles.photos}>
@@ -207,43 +241,49 @@ export function CollectionEditor({
                   const path = `${base}.photos.${j}`;
                   return (
                     <div key={photo.key} className={styles.photo}>
-                      {field(
-                        `${path}.src`,
-                        j === 0 ? "Lead photo link" : `Photo ${j + 1} link`,
-                        <input
-                          id={`${path}.src`}
-                          type="url"
-                          className={styles.input}
-                          value={photo.src}
-                          placeholder="https://ok2jcu82ma.ufs.sh/f/…"
-                          onChange={(event) =>
-                            setPiece(i, (p) => ({
-                              ...p,
-                              photos: p.photos.map((ph, k) => (k === j ? { ...ph, src: event.target.value } : ph)),
-                            }))
-                          }
-                          aria-invalid={errors[`${path}.src`] ? true : undefined}
-                          aria-describedby={described(`${path}.src`)}
-                        />,
-                      )}
-                      {field(
-                        `${path}.alt`,
-                        "What it shows",
-                        <input
-                          id={`${path}.alt`}
-                          className={styles.input}
-                          value={photo.alt}
-                          placeholder={`${piece.name || "Piece"}, worn on the wrist`}
-                          onChange={(event) =>
-                            setPiece(i, (p) => ({
-                              ...p,
-                              photos: p.photos.map((ph, k) => (k === j ? { ...ph, alt: event.target.value } : ph)),
-                            }))
-                          }
-                          aria-describedby={described(`${path}.alt`, true)}
-                        />,
-                        "For people who cannot see the photo, and for search.",
-                      )}
+                      <div className={styles.photoRow}>
+                        <Thumb src={photo.src} />
+                        <div className={styles.photoFields}>
+                          {field(
+                            `${path}.src`,
+                            j === 0 ? "Lead photo link" : `Photo ${j + 1} link`,
+                            <input
+                              id={`${path}.src`}
+                              type="url"
+                              className={styles.input}
+                              value={photo.src}
+                              placeholder="https://ok2jcu82ma.ufs.sh/f/…"
+                              onChange={(event) =>
+                                setPiece(i, (p) => ({
+                                  ...p,
+                                  photos: p.photos.map((ph, k) => (k === j ? { ...ph, src: event.target.value } : ph)),
+                                }))
+                              }
+                              aria-invalid={errors[`${path}.src`] ? true : undefined}
+                              aria-describedby={described(`${path}.src`)}
+                            />,
+                          )}
+                          {field(
+                            `${path}.alt`,
+                            "What it shows",
+                            <input
+                              id={`${path}.alt`}
+                              className={styles.input}
+                              value={photo.alt}
+                              placeholder={`${piece.name || "Piece"}, worn on the wrist`}
+                              onChange={(event) =>
+                                setPiece(i, (p) => ({
+                                  ...p,
+                                  photos: p.photos.map((ph, k) => (k === j ? { ...ph, alt: event.target.value } : ph)),
+                                }))
+                              }
+                              aria-invalid={errors[`${path}.alt`] ? true : undefined}
+                              aria-describedby={described(`${path}.alt`, true)}
+                            />,
+                            "Needed to publish. For people who cannot see the photo, and for search.",
+                          )}
+                        </div>
+                      </div>
                       <div className={styles.inline}>
                         <button
                           type="button"
@@ -275,32 +315,44 @@ export function CollectionEditor({
                     </div>
                   );
                 })}
+                <PhotoUpload
+                  label={piece.photos.length ? "Upload more photos" : "Upload photos"}
+                  multiple
+                  disabled={pending}
+                  onUploaded={(uploaded) => addPhotos(piece.key, uploaded)}
+                />
                 <button
                   type="button"
-                  className="ctaQuiet"
+                  className={styles.textButton}
                   onClick={() =>
                     setPiece(i, (p) => ({ ...p, photos: [...p.photos, { key: rowKey(), src: "", alt: "" }] }), true)
                   }
                 >
-                  Add a photo
+                  Paste a link instead
                 </button>
               </div>
             </div>
           );
         })}
 
-        <button
-          type="button"
-          className="ctaQuiet"
-          onClick={() =>
-            reshape((c) => ({
-              ...c,
-              pieces: [...c.pieces, { key: rowKey(), name: "", material: "", dimension: "", photos: [] }],
-            }))
-          }
-        >
-          Add a piece
-        </button>
+        <div className={styles.addPieces}>
+          <button
+            type="button"
+            className="ctaQuiet"
+            onClick={() =>
+              reshape((c) => ({
+                ...c,
+                pieces: [...c.pieces, { key: rowKey(), name: "", material: "", dimension: "", photos: [] }],
+              }))
+            }
+          >
+            Add a piece
+          </button>
+          <PhotoUpload label="New pieces from photos" multiple disabled={pending} onUploaded={addPieces} />
+          <p className={styles.hint}>
+            Each photo starts a piece, named from its file. Add a piece&rsquo;s other angles with its own upload.
+          </p>
+        </div>
       </fieldset>
     </EntryForm>
   );

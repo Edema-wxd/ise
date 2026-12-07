@@ -118,7 +118,11 @@ function publishErrors(draft: CollectionDraft): FieldErrors {
     if (!piece.material) errors[`pieces.${i}.material`] = "Add the material.";
     if (!piece.dimension) errors[`pieces.${i}.dimension`] = "Add a size.";
     piece.photos.forEach((photo, j) => {
-      if (!photo.src) errors[`pieces.${i}.photos.${j}.src`] = "Paste the photo link, or remove this photo.";
+      if (!photo.src) errors[`pieces.${i}.photos.${j}.src`] = "Upload the photo or paste its link, or remove this photo.";
+      /* Required, not defaulted from the piece's name: on a portfolio that is
+         mostly photographs, this text is most of what search and screen
+         readers get, and several shots of one piece need telling apart. */
+      else if (!photo.alt) errors[`pieces.${i}.photos.${j}.alt`] = "Say what this photo shows.";
     });
   });
 

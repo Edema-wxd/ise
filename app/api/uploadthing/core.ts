@@ -1,49 +1,53 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
+import { PHOTO_MAX_FILES } from "@/lib/studio/photos";
+import { getStudioAccess } from "@/lib/studio/session";
 
 const f = createUploadthing();
 
 /**
- * Upload endpoints for studio media.
+ * Upload endpoint for studio photography.
  *
- * SECURE BY DEFAULT: this site has no user accounts, and a Server Action or
- * route handler that accepts uploads is reachable by anyone who finds the URL.
- * So uploads are refused unless `UPLOADTHING_UPLOAD_SECRET` is set and the
- * request presents it. With the variable unset — which is how the repo ships —
- * every upload is rejected and the endpoint is inert.
+ * Open only to a signed-in studio account: the middleware runs the same
+ * `getStudioAccess()` check every studio page and Server Action runs —
+ * session plus the `STUDIO_EMAILS` allowlist — and refuses everyone else
+ * before UploadThing hands out an upload URL. It fails closed: with auth or
+ * the database unconfigured, nobody can upload.
  *
- * That is deliberate: files can be uploaded from the UploadThing dashboard
- * today without this route being open at all. Open it only when there is a
- * studio-facing uploader to put behind it, and replace the shared secret with
- * a real session check at that point.
+ * The file types are named rather than `image`, because `next/image` cannot
+ * resize HEIC and a browser outside Safari cannot show it. iPhones convert to
+ * JPEG when a photo is picked through a web form, so this mostly bites files
+ * copied off a phone by cable; the studio uploader says so before sending.
+ * Keep the types and limits here in step with `lib/studio/photos.ts`.
  */
-function assertStudio(req: Request) {
-  const secret = process.env.UPLOADTHING_UPLOAD_SECRET;
-
-  if (!secret) {
-    throw new UploadThingError(
-      "Uploads are closed. Set UPLOADTHING_UPLOAD_SECRET to open this endpoint.",
-    );
-  }
-
-  if (req.headers.get("x-studio-secret") !== secret) {
-    throw new UploadThingError("Unauthorized");
-  }
-
-  return { uploadedBy: "studio" as const };
-}
+const PHOTO = { maxFileSize: "16MB", maxFileCount: PHOTO_MAX_FILES } as const;
 
 export const ourFileRouter = {
-  /** Product, project and event photography. */
-  studioMedia: f({
-    image: { maxFileSize: "8MB", maxFileCount: 20 },
-  })
-    .middleware(async ({ req }) => assertStudio(req))
-    .onUploadComplete(async ({ file }) => {
-      // Nothing persists the URL yet — paste it into lib/content.ts. If an
-      // uploader gets built, write it to Neon here instead.
-      console.log("uploadthing: stored", file.ufsUrl);
-      return { url: file.ufsUrl };
+  /** Collection, piece, project and event photography. */
+  studioMedia: f(
+    { "image/jpeg": PHOTO, "image/png": PHOTO, "image/webp": PHOTO },
+    /* The client takes the file URL as soon as the bytes land, without waiting
+       for UploadThing to call this server back. Nothing below needs to run
+       before the editor can use the photo, and a callback that cannot reach
+       the app (a protected preview deployment, say) would otherwise leave the
+       upload spinning. */
+    { awaitServerData: false },
+  )
+    .middleware(async () => {
+      const access = await getStudioAccess();
+      if (!access.ok) {
+        throw new UploadThingError({
+          code: "FORBIDDEN",
+          message:
+            access.reason === "unconfigured"
+              ? "Uploads are not set up on this site yet."
+              : "Your studio session has ended. Sign in again, then retry.",
+        });
+      }
+      return { uploadedBy: access.email };
+    })
+    .onUploadComplete(async ({ file, metadata }) => {
+      console.log("uploadthing: stored", file.ufsUrl, "by", metadata.uploadedBy);
     }),
 } satisfies FileRouter;
 
