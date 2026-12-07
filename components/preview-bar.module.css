@@ -1,0 +1,40 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem var(--gutter);
+  background-color: var(--coral);
+  color: var(--eggplant);
+  border-bottom: 2px solid var(--brick);
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--size-small);
+}
+
+.text {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.button {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.35rem 0.9rem;
+  color: var(--paper);
+  background-color: var(--eggplant);
+  border: 0;
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: var(--brick);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--eggplant);
+  outline-offset: 2px;
+}

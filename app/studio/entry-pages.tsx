@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { getSql } from "@/lib/db";
+import { previewHref } from "@/lib/preview";
 import { getEntry, listEntries, listRevisions, type Entry } from "@/lib/studio/entries";
 import { KINDS, type Kind, type KindSpec } from "@/lib/studio/kinds";
 import { getStudioAccess } from "@/lib/studio/session";
@@ -238,6 +239,11 @@ export async function EntryEditPage({
   if (!entry) notFound();
 
   const name = spec.nameOf(entry.draft) || `Untitled ${spec.one}`;
+  /* The public readers drop an entry that fails their check, so a draft that
+     could not publish would preview as a missing page. Only offer preview
+     once it would show. */
+  const previewable = Object.keys(spec.publishErrors(entry.draft)).length === 0;
+  const draftPath = spec.publicPath(spec.slugOf(entry.draft) || entry.slug);
   const takenSlug = typeof query.slug === "string" ? query.slug : "";
   const notice =
     query.notice === "slug-taken"
@@ -296,6 +302,16 @@ export async function EntryEditPage({
 
           <aside className={styles.editorSide} aria-label="Publishing and history">
             <h2 className={styles.subheading}>On the site</h2>
+            <p className={styles.meta}>
+              {previewable ? (
+                /* A plain link, not <Link>: prefetching it would switch preview on unasked. */
+                <a href={previewHref(draftPath)} target="_blank" rel="noopener">
+                  Preview the saved draft ↗
+                </a>
+              ) : (
+                "Preview opens once the draft has everything publishing needs."
+              )}
+            </p>
             {entry.isPublished ? (
               <>
                 <p className={styles.meta}>
