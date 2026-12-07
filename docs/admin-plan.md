@@ -1,6 +1,6 @@
 # Admin dashboard — build plan
 
-Status: Phases 1–3 and 5 built, Phase 4 mostly. Written 2026-10-21, revised 2026-10-22 after the
+Status: Phases 1–5 built, including 4b. Phase 6 (hardening and launch) is what remains. Written 2026-10-21, revised 2026-10-22 after the
 stack changed under it (see Decisions).
 
 An authenticated admin at `/admin` that (a) edits every piece of copy and data
@@ -31,7 +31,7 @@ adopted rather than replaced. What it changed is marked.
 | Versioning | Draft vs published, per entry, with a revision log and rollback |
 | Auth mechanism | **Changed.** Neon Auth (Managed Better Auth) in [lib/auth/server.ts](../lib/auth/server.ts), not hand-rolled scrypt sessions. Users and sessions live in the `neon_auth` schema and branch with the database |
 | Admin location | **Changed.** `/studio`, with sign-in at `/auth/sign-in`. Not `/admin` |
-| Inbox read path | **Changed.** A Neon Function ([functions/inquiries.ts](../functions/inquiries.ts)), not direct SQL from the app |
+| Inbox read path | **Changed twice.** First a Neon Function ([functions/inquiries.ts](../functions/inquiries.ts)); since 4b, direct SQL from the app, like the editors. The Function keeps the hourly digest |
 | Media | **Changed.** UploadThing, not Vercel Blob. Uploads open to the studio session only |
 | Hosting | **Open.** Vercel was chosen for the app, but the inbox Function and auth deploy through `neon deploy`. Two pipelines for one feature; worth settling before launch |
 | Content naming | **Changed.** `products` is now `collections` throughout |
@@ -248,8 +248,9 @@ as options. Publishing requires every field, because the public readers fill
 gaps from the seed and the editor should never show one thing while the site
 shows another. No unpublish or delete: a setting always has a live value.
 
-Not yet: preview/draft mode, revisions for reorder, and `cacheLife` on the
-readers.
+Since done: preview (draft mode behind the studio check, opened from each
+editor, with a bar and an exit), reorder recorded in the history (db/005),
+and `cacheLife` on the readers (`days`, or `minutes` on a seed fallback).
 
 The largest phase. One data-driven form over per-type field metadata rather
 than a bespoke page each: site settings, nav, page copy, collections and their
@@ -264,10 +265,16 @@ Set `cacheLife` on the content readers in this phase. They currently take the
 default profile (15m revalidate); once publishing invalidates by tag, a long
 life is the better fit.
 
-### 4b — The rest of the text, and the inbox columns
-Copy still written into components: the contact page's aside and commission
-steps, the collection page's "Want one of these?" block, the 404 copy, and
-the per-page meta descriptions. Plus the inbox status columns from Phase 2.
+### 4b — The rest of the text, and the inbox columns — **done**
+The contact page's side text and commission steps, the collection page's
+order prompt, the 404 copy and the list pages' search descriptions are all in
+the `copy` setting now.
+
+The inbox moved into the app: `db/004_inquiry_status.sql` adds status, notes
+and updated_at, and [/studio](../app/studio/page.tsx) filters, marks, notes,
+deletes and exports CSV, with the new count in the studio nav. **Changed:**
+the inbox no longer reads through the Neon Function; the Function keeps only
+the hourly digest. That removes the inbox from the second deploy pipeline.
 
 ### 5 — Media — **done**
 The upload route ([app/api/uploadthing/core.ts](../app/api/uploadthing/core.ts))
@@ -283,8 +290,10 @@ It sits on every lead-photo field, under each piece (several at once), and as
 Thumbnails show beside each photo's fields. Alt text is required on piece
 photos to publish; lead photos keep taking theirs from the entry's name.
 
-Not done: deleting files from UploadThing when a photo is removed (revisions
-may still reference them), and a media library to reuse an uploaded photo.
+Unused files are cleared from [/studio/photos](../app/studio/photos/page.tsx),
+on confirm: anything no draft, live version, setting or 90-day history
+version points at, and over a day old. Not done: a media library to reuse an
+uploaded photo.
 
 ### 6 — Hardening and launch
 Rate limiting on the public inquiry form — the standing pre-launch blocker.
