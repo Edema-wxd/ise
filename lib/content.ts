@@ -48,11 +48,32 @@ export type Copy = {
     eventsHeading: string;
   };
   footer: { promptHeading: string; promptBody: string };
-  collections: { title: string; intro: string };
-  projects: { title: string; intro: string };
-  events: { title: string; intro: string };
-  contact: { title: string; intro: string };
+  /* `description` is the page's search-result and link-preview text. */
+  collections: { title: string; intro: string; description: string };
+  /** The order prompt under the pieces on every collection page. */
+  collectionOrder: { heading: string; body: string; button: string };
+  projects: { title: string; intro: string; description: string };
+  events: { title: string; intro: string; description: string };
+  contact: {
+    title: string;
+    intro: string;
+    description: string;
+    asideHeading: string;
+    asideBody: string;
+    stepsHeading: string;
+    /** One step per line, shown as a numbered list. */
+    steps: string;
+  };
+  notFound: { title: string; intro: string };
 };
+
+/** The commission steps as a list: one per non-empty line. */
+export function stepsOf(copy: Copy): string[] {
+  return copy.contact.steps
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
 /** One photograph on UploadThing. */
 export type Photo = {
@@ -428,9 +449,11 @@ export async function getCopy(): Promise<Copy> {
     home: section("home"),
     footer: section("footer"),
     collections: section("collections"),
+    collectionOrder: section("collectionOrder"),
     projects: section("projects"),
     events: section("events"),
     contact: section("contact"),
+    notFound: section("notFound"),
   };
 }
 

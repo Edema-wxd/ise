@@ -201,8 +201,8 @@ export const EVENTS: Event[] = [
   },
 ];
 
-/** Copy that used to be written straight into the JSX of each page. It moved
- *  here so the studio can edit it; the wording is unchanged. */
+/** Copy that used to be written straight into the JSX and metadata of each
+ *  page. It moved here so the studio can edit it; the wording is unchanged. */
 export const COPY: Copy = {
   home: {
     heroHeading: "Brass, hardwood and cotton, worked in Nigeria.",
@@ -221,20 +221,45 @@ export const COPY: Copy = {
     title: "Collections",
     intro:
       "Five collections, one palette, one set of motifs. Nothing here sells through the site — pieces are made to order and in small runs, so pick what you want and the studio will quote it.",
+    description:
+      "Jewellery, gemstone pieces, engraved wood, apparel and 3D objects from ISE Studio, grouped into five collections.",
+  },
+  collectionOrder: {
+    heading: "Want one of these?",
+    body: "Pieces in this collection are made to order. Tell the studio which one, what size, and when you need it, and you will get a price and a timeline back.",
+    button: "Ask about this collection",
   },
   projects: {
     title: "Projects",
     intro:
       "Longer pieces of work, written up with the part that usually gets left out: what did not work first.",
+    description: "Design projects from ISE Studio, with the brief, the process and what came out of it.",
   },
   events: {
     title: "Events",
     intro:
       "The work is easier to understand in a room with it. These are the shows and pop-ups where it has been put in front of people.",
+    description: "Exhibitions and pop-up shops where ISE Studio has shown and sold work.",
   },
   contact: {
     title: "Custom orders",
     intro:
       "Most of what the studio makes starts as somebody’s specific idea. Bring the idea, a size, and a rough deadline, and you will get a price and a timeline back.",
+    description:
+      "Commission a piece from ISE Studio, or get in touch about stockists, press and collaborations.",
+    asideHeading: "Faster, if you prefer",
+    asideBody:
+      "Email goes straight to the bench. A DM with a photo of what you have in mind is just as good.",
+    stepsHeading: "How a commission runs",
+    steps: [
+      "You describe the piece. The studio asks about material and size.",
+      "You get a quote and a timeline, in writing.",
+      "Work starts on deposit. You see progress as it happens.",
+    ].join("\n"),
+  },
+  notFound: {
+    title: "That page is not here",
+    intro:
+      "The link may be old, or the piece may have moved to another line. Start from one of these.",
   },
 };

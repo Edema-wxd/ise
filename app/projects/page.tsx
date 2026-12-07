@@ -5,11 +5,12 @@ import { PageIntro } from "@/components/page-intro";
 import { getCopy, getProjects } from "@/lib/content";
 import styles from "./projects.module.css";
 
-export const metadata: Metadata = {
-  title: "Projects",
-  description:
-    "Design projects from ISE Studio, with the brief, the process and what came out of it.",
-};
+/* Cached so the page still prerenders; publishing page copy invalidates it. */
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  const copy = await getCopy();
+  return { title: copy.projects.title, description: copy.projects.description };
+}
 
 export default async function ProjectsPage() {
   const [projects, copy] = await Promise.all([getProjects(), getCopy()]);

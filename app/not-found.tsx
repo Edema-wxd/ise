@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { PageIntro } from "@/components/page-intro";
-import { getNav } from "@/lib/content";
+import { getCopy, getNav } from "@/lib/content";
 import styles from "./not-found.module.css";
 
 export default async function NotFound() {
-  const nav = await getNav();
+  const [nav, copy] = await Promise.all([getNav(), getCopy()]);
 
   return (
     <main>
-      <PageIntro title="That page is not here">
-        The link may be old, or the piece may have moved to another line. Start from
-        one of these.
-      </PageIntro>
+      <PageIntro title={copy.notFound.title}>{copy.notFound.intro}</PageIntro>
 
       <section className="band">
         <div className="wrap">
