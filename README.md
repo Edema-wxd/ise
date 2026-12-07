@@ -226,11 +226,12 @@ aspect ratios it uses.
   it once the real hero is in.
 - **Uploads.** Set `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` on the host.
 - **Analytics and hosting.** Still outstanding.
-- **Dependency advisories.** Next is on 16.4.3, past the critical advisories
-  in 16.0 to 16.4.0. `npm audit` still reports high-severity issues in `zod`
-  (inside the `@neondatabase/auth` beta) and `effect` (inside `uploadthing`).
-  Both need upstream releases; the only automatic fix downgrades
-  `uploadthing` to v6.
+- **Dependency advisories.** Next is on 16.4.6 (pinned to the 16.4 line with
+  `~`), past every Next advisory through 16.4.4. `npm audit` still reports
+  `better-auth` (critical) and `zod` (high) inside the `@neondatabase/auth`
+  beta, and `effect` (high) inside `uploadthing`. All need upstream releases;
+  the automatic fixes are a major-version jump for Neon Auth and a downgrade
+  of `uploadthing` to v6.
 
 ## Neon
 
