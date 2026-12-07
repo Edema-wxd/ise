@@ -32,6 +32,16 @@ export type CopyField = {
 
 export type CopySection = { key: string; title: string; fields: CopyField[] };
 
+const TITLE: CopyField = { key: "title", label: "Page title", hint: "The large heading, also the browser tab title.", max: 120 };
+const INTRO: CopyField = { key: "intro", label: "Introduction", hint: "The paragraph under the title.", multiline: true, max: 1200 };
+const DESCRIPTION: CopyField = {
+  key: "description",
+  label: "Search description",
+  hint: "Shown under the page's title in search results and link previews. Around 150 characters.",
+  multiline: true,
+  max: 300,
+};
+
 /** Every line of page copy the site reads from `settings.copy`, grouped by
  *  the page it appears on. */
 export const COPY_SECTIONS: CopySection[] = [
@@ -59,14 +69,42 @@ export const COPY_SECTIONS: CopySection[] = [
       ["collections", "Collections page"],
       ["projects", "Projects page"],
       ["events", "Events page"],
-      ["contact", "Custom orders page"],
     ] as const
-  ).map(([key, title]) => ({
-    key,
-    title,
+  ).map(([key, title]) => ({ key, title, fields: [TITLE, INTRO, DESCRIPTION] })),
+  {
+    key: "collectionOrder",
+    title: "Collection pages: the order prompt",
     fields: [
-      { key: "title", label: "Page title", hint: "The large heading, also the browser tab title.", max: 120 },
-      { key: "intro", label: "Introduction", hint: "The paragraph under the title.", multiline: true, max: 1200 },
+      { key: "heading", label: "Heading", hint: "Under the pieces on every collection page.", max: 120 },
+      { key: "body", label: "Text", hint: "What to send to get a price.", multiline: true, max: 600 },
+      { key: "button", label: "Button", hint: "Links to the custom orders page.", max: 60 },
     ],
-  })),
+  },
+  {
+    key: "contact",
+    title: "Custom orders page",
+    fields: [
+      TITLE,
+      INTRO,
+      DESCRIPTION,
+      { key: "asideHeading", label: "Side heading", hint: "Above the email and Instagram links, beside the form.", max: 120 },
+      { key: "asideBody", label: "Side text", hint: "Under that heading.", multiline: true, max: 600 },
+      { key: "stepsHeading", label: "Steps heading", hint: "Above the numbered commission steps.", max: 120 },
+      {
+        key: "steps",
+        label: "Commission steps",
+        hint: "One step per line. Shown as a numbered list.",
+        multiline: true,
+        max: 1200,
+      },
+    ],
+  },
+  {
+    key: "notFound",
+    title: "Page not found",
+    fields: [
+      { key: "title", label: "Heading", hint: "When a link points at a page that is not there.", max: 120 },
+      { key: "intro", label: "Text", hint: "Above the links back into the site.", multiline: true, max: 600 },
+    ],
+  },
 ];

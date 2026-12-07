@@ -5,11 +5,12 @@ import { PageIntro } from "@/components/page-intro";
 import { getCollections, getCopy } from "@/lib/content";
 import styles from "./collections.module.css";
 
-export const metadata: Metadata = {
-  title: "Collections",
-  description:
-    "Jewellery, gemstone pieces, engraved wood, apparel and 3D objects from ISE Studio, grouped into five collections.",
-};
+/* Cached so the page still prerenders; publishing page copy invalidates it. */
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  const copy = await getCopy();
+  return { title: copy.collections.title, description: copy.collections.description };
+}
 
 export default async function CollectionsPage() {
   const [collections, copy] = await Promise.all([getCollections(), getCopy()]);

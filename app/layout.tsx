@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alegreya, Bodoni_Moda, Space_Grotesk } from "next/font/google";
+import { PreviewBar } from "@/components/preview-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getCollections, getLogo, getNav, getSite, withCollectionsMenu } from "@/lib/content";
@@ -54,12 +55,11 @@ const body = Alegreya({
   variable: "--font-body",
 });
 
-/* Cached rather than static, because the title and description are now the
-   studio's to edit. `use cache` keeps the pages prerenderable; a publish in
-   the studio invalidates the tag the reader carries. */
+/* The title and description are the studio's to edit. `getSite()` is
+   already a cached reader, so this stays prerenderable without its own
+   `use cache`, and must not have one: the cache cannot store the URL
+   object in `metadataBase`. A publish invalidates the reader's tag. */
 export async function generateMetadata(): Promise<Metadata> {
-  "use cache";
-
   const site = await getSite();
 
   return {
@@ -97,6 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`${display.variable} ${ui.variable} ${body.variable}`}
     >
       <body>
+        <PreviewBar />
         <SiteHeader siteName={site.name} nav={withCollectionsMenu(nav, collections)} logo={logo} />
         {children}
         <SiteFooter />

@@ -155,7 +155,8 @@ const copy: SettingSpec<CopyDraft> = {
   key: "copy",
   tag: "content:settings:copy",
   title: "Page copy",
-  description: "Headings and introductions on the home, list and custom-orders pages, and the footer prompt.",
+  description:
+    "Headings, introductions and search descriptions on every page, the custom-orders steps, the collection order prompt, the footer prompt and the page-not-found text.",
   seed: () => seed.COPY,
   /* Only the known fields, each a string. A field the stored value lacks
      starts from the seed, because that is what the live page shows for it

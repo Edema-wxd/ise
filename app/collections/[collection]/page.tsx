@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PiecePhotos } from "@/components/piece-photos";
 import { toneAt } from "@/components/motif-field";
 import { PageIntro } from "@/components/page-intro";
-import { getCollection, getCollectionParams, getCollections } from "@/lib/content";
+import { getCollection, getCollectionParams, getCollections, getCopy } from "@/lib/content";
 import styles from "../collections.module.css";
 
 /*
@@ -33,9 +33,10 @@ export async function generateMetadata(
 
 export default async function CollectionPage(props: PageProps<"/collections/[collection]">) {
   const { collection: slug } = await props.params;
-  const [collection, collections] = await Promise.all([
+  const [collection, collections, copy] = await Promise.all([
     getCollection(slug),
     getCollections(),
+    getCopy(),
   ]);
 
   if (!collection) notFound();
@@ -67,14 +68,10 @@ export default async function CollectionPage(props: PageProps<"/collections/[col
           </ul>
 
           <div className={styles.order}>
-            <h2>Want one of these?</h2>
-            <p className={styles.orderBody}>
-              Pieces in this collection are made to order. Tell the studio which one,
-              what size, and when you need it, and you will get a price and a
-              timeline back.
-            </p>
+            <h2>{copy.collectionOrder.heading}</h2>
+            <p className={styles.orderBody}>{copy.collectionOrder.body}</p>
             <Link href="/contact" className="cta">
-              Ask about this collection
+              {copy.collectionOrder.button}
             </Link>
           </div>
 
