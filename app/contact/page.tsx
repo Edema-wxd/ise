@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/page-intro";
-import { getCopy, getSite } from "@/lib/content";
+import { getCopy, getSite, stepsOf } from "@/lib/content";
 import { InquiryForm } from "./inquiry-form";
 import styles from "./contact.module.css";
 
-export const metadata: Metadata = {
-  title: "Custom orders",
-  description:
-    "Commission a piece from ISE Studio, or get in touch about stockists, press and collaborations.",
-};
+/* Cached so the page still prerenders; publishing page copy invalidates it. */
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  const copy = await getCopy();
+  return { title: copy.contact.title, description: copy.contact.description };
+}
 
 export default async function ContactPage() {
   const [site, copy] = await Promise.all([getSite(), getCopy()]);
@@ -22,11 +23,8 @@ export default async function ContactPage() {
           <InquiryForm />
 
           <aside className={styles.aside}>
-            <h2 className={styles.asideHeading}>Faster, if you prefer</h2>
-            <p className={styles.asideBody}>
-              Email goes straight to the bench. A DM with a photo of what you have in
-              mind is just as good.
-            </p>
+            <h2 className={styles.asideHeading}>{copy.contact.asideHeading}</h2>
+            <p className={styles.asideBody}>{copy.contact.asideBody}</p>
             <ul className={styles.contacts}>
               <li>
                 <a href={`mailto:${site.email}`} className={styles.contactLink}>
@@ -45,11 +43,11 @@ export default async function ContactPage() {
               </li>
             </ul>
 
-            <h2 className={styles.asideHeading}>How a commission runs</h2>
+            <h2 className={styles.asideHeading}>{copy.contact.stepsHeading}</h2>
             <ol className={styles.steps}>
-              <li>You describe the piece. The studio asks about material and size.</li>
-              <li>You get a quote and a timeline, in writing.</li>
-              <li>Work starts on deposit. You see progress as it happens.</li>
+              {stepsOf(copy).map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
             </ol>
           </aside>
         </div>

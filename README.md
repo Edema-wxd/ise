@@ -45,9 +45,11 @@ project means adding an entry in the studio; no new route, and
 
 Each reader is a `use cache` scope tagged by what it reads
 (`content:collection`, `content:settings:copy`, …), so the public pages still
-prerender and a publish invalidates only the tags it touched. `draftMode()` is
-readable inside those scopes, which is how preview will show drafts on the
-real URLs without making the public pages dynamic.
+prerender and a publish invalidates only the tags it touched. Each also sets
+its lifetime: `days` when the database answered, `minutes` when it fell back
+to the seed, so an outage cannot pin placeholder text on the site for long.
+`draftMode()` is readable inside those scopes, which is how preview shows
+drafts on the real URLs without making the public pages dynamic.
 
 [lib/content-seed.ts](lib/content-seed.ts) holds the initial copy. It is what
 `npm run db:seed` writes into the database, and the fallback the readers use
@@ -90,11 +92,12 @@ edited at `/studio/<kind>/<id>`.
   and their key is set from the name once, at creation.
 - **Two people at once.** Each save carries the version it was edited from;
   if someone saved in between, the save is refused rather than overwriting
-  them. Reordering is not versioned or recorded.
+  them. Reordering is not versioned, but each move is recorded in the
+  history (db/005).
 - **Access.** Every page and every action checks the session and the
   `STUDIO_EMAILS` allowlist against `neon_auth.user` — see
   [lib/studio/session.ts](lib/studio/session.ts). `STUDIO_EMAILS` must be set
-  in the app's environment as well as the Function's.
+  in the app's environment.
 - **Cache.** Publish, unpublish, reorder, delete and restore call `updateTag`
   for the kind's tag (`content:collection`, `content:project`,
   `content:event`), so the public pages show the change on the next request.
@@ -102,15 +105,33 @@ edited at `/studio/<kind>/<id>`.
 
 **Settings** (`/studio/settings`) edits the three site-wide rows: site details
 (name, address, tagline, email, Instagram), the header and footer menu, and
-page copy (home headings, list-page intros, the custom-orders page, the footer
-prompt). Same draft, publish, discard and history as the content editors, and
+page copy: every page's heading, introduction and search description, the
+custom-orders side text and commission steps, the order prompt on collection
+pages, the footer prompt and the page-not-found text. Same draft, publish, discard and history as the content editors, and
 the same version check. Publishing needs every field filled, so the live site
 never quietly falls back to built-in text for a blank line; it calls
 `updateTag` for `content:settings:site|nav|copy`. The logo is not editable here:
 it is the client's mark, supplied as a file.
 
-Preview is not built yet (see [docs/admin-plan.md](docs/admin-plan.md),
-Phase 4): a draft is only visible in the editor until it is published.
+**Preview.** Each editor has *Preview the saved draft*, which opens the
+public page with every saved draft showing, through
+[app/api/preview/route.ts](app/api/preview/route.ts). That turns on Next's
+draft mode, only for a studio account: with it on, the readers serve drafts,
+so the cookie is a key to unpublished work. A bar across the top of every
+previewed page says so and exits back to the live version; signing out also
+ends it. It shows saved drafts, not unsaved edits, and a preview ends at the
+next deploy (the cookie is regenerated per build).
+
+**Inbox** (`/studio`) lists what came through the custom-orders form, open
+ones first: filter by status and type, mark new, read or replied, archive,
+keep internal notes, delete, and download the current view as CSV. The
+number of new inquiries shows beside Inbox in the studio nav. It needs
+`db/004`.
+
+**Photos** (`/studio/photos`) lists files on UploadThing that nothing uses any
+more (no draft, live version, setting or history version from the last 90
+days points at them, and they are over a day old) and removes them on
+confirm.
 
 **The seed copy is placeholder.** It is written to the brand voice and to the
 right length for each slot, but no claim in it is client-approved. Replace it
@@ -126,6 +147,9 @@ connection pool to manage. Migrations are re-runnable; apply them with
 |---|---|
 | [db/001_inquiries.sql](db/001_inquiries.sql) | `inquiries` — the custom-orders form |
 | [db/002_content.sql](db/002_content.sql) | `content_entries`, `settings`, `content_revisions` — editable content |
+| [db/003_inquiry_delivery.sql](db/003_inquiry_delivery.sql) | `inquiry_attempts` for rate limiting, and `inquiries.notified_at` for the digest |
+| [db/004_inquiry_status.sql](db/004_inquiry_status.sql) | `inquiries.status`, `notes`, `updated_at`, for working the inbox |
+| [db/005_revision_move.sql](db/005_revision_move.sql) | allows the `move` action in `content_revisions` |
 
 Content is one JSON document per entry rather than normalised tables, with
 `draft` and `published` columns side by side. Publishing is then a column copy,
@@ -143,12 +167,9 @@ otherwise: the inquiry form shows the studio's email address, the content
 readers fall back to the seed, and both log the reason server-side. The site
 keeps serving either way.
 
-The studio reads the inbox at [/studio](app/studio/page.tsx); nothing notifies
-it of a new row yet.
-
-**Before launch: the form has no rate limiting.** Server Actions accept direct
-POSTs, so it is open to automated spam. Add a limiter or put it behind the
-host's bot protection.
+The studio works the inbox at [/studio](app/studio/page.tsx), reading and
+writing `inquiries` directly. The form is rate limited and an hourly digest
+announces new rows; see Neon below.
 
 ## Media
 
@@ -219,8 +240,9 @@ aspect ratios it uses.
 - **Logo.** The client's plain mark is in the header. The "studio" lockup
   has not been delivered yet; see [public/brand/README.md](public/brand/README.md).
 - **Palette.** Hex values are read from the brand swatch; confirm exact values.
-- **Contact form.** Saves to Neon, but nothing tells the studio a row landed,
-  and there is no rate limiting. Both are above.
+- **Contact form.** Rate limited, and the hourly digest needs
+  `STUDIO_WEBHOOK_URL` set on the Function to tell the studio about new
+  inquiries.
 - **Link preview.** [app/opengraph-image.png](app/opengraph-image.png) is a
   capture of the home page with placeholder copy and no photography. Replace
   it once the real hero is in.
@@ -242,7 +264,7 @@ all declared in `neon.ts`:
 | --- | --- |
 | Lakebase Postgres | the `inquiries` table behind the custom-orders form (`lib/db.ts`, `app/contact/actions.ts`) |
 | Auth (Managed Better Auth) | sign-in for `/studio` (`lib/auth/server.ts`, `proxy.ts`) |
-| Functions | `functions/inquiries.ts`, the studio's inbox feed, running next to the database |
+| Functions | `functions/inquiries.ts`: the hourly digest of new inquiries. Its GET feed is no longer used; the inbox reads the table directly |
 
 Setup in a fresh checkout:
 
@@ -269,10 +291,10 @@ retries rather than dropping the inquiry. With no destination configured the
 digest says so and leaves the rows pending.
 
 A studio account is created in the Neon console (Auth > Users), or with the
-Auth API, and then added to `STUDIO_EMAILS`, in both the Function's env and the
-app's. Being signed in is not enough: the inbox function and the collections
-editor both check that allowlist against `neon_auth.user`, so an account that
-is not listed gets a 403 from the inbox and cannot open the editor.
+Auth API, and then added to `STUDIO_EMAILS` in the app's environment (comma
+separated, then redeploy). Being signed in is not enough: every studio page
+and action checks that allowlist against `neon_auth.user`, so an account that
+is not listed cannot open the inbox or the editors.
 
 Before launch: add the production origin to `STUDIO_ORIGINS`, register it with
 `neon neon-auth domain add https://isestudiong.com`, and move Auth off the

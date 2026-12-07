@@ -5,11 +5,12 @@ import { PageIntro } from "@/components/page-intro";
 import { getCopy, getEvents, eventMeta } from "@/lib/content";
 import styles from "./events.module.css";
 
-export const metadata: Metadata = {
-  title: "Events",
-  description:
-    "Exhibitions and pop-up shops where ISE Studio has shown and sold work.",
-};
+/* Cached so the page still prerenders; publishing page copy invalidates it. */
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache";
+  const copy = await getCopy();
+  return { title: copy.events.title, description: copy.events.description };
+}
 
 export default async function EventsPage() {
   const [events, copy] = await Promise.all([getEvents(), getCopy()]);

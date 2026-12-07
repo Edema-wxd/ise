@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageIntro } from "@/components/page-intro";
 import { getSql } from "@/lib/db";
+import { previewHref } from "@/lib/preview";
 import { getSetting, listRevisions } from "@/lib/studio/entries";
 import { getStudioAccess } from "@/lib/studio/session";
 import { isSettingKey, SETTINGS } from "@/lib/studio/settings";
@@ -70,6 +71,11 @@ export default async function EditSettingPage(props: PageProps<"/studio/settings
 
           <aside className={styles.editorSide} aria-label="Publishing and history">
             <h2 className={styles.subheading}>On the site</h2>
+            <p className={styles.meta}>
+              <a href={previewHref("/")} target="_blank" rel="noopener">
+                Preview the saved draft ↗
+              </a>
+            </p>
             <p className={styles.meta}>
               <Link href="/" target="_blank" rel="noopener">
                 View the live site ↗
