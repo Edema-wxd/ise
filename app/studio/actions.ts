@@ -347,7 +347,7 @@ export async function restoreEntry(form: FormData) {
 /** Moves an entry one place up or down. The whole list is renumbered 0..n so
  *  gaps and ties left by earlier edits do not accumulate. */
 export async function moveEntry(form: FormData) {
-  const { sql, spec, id } = await guarded(form);
+  const { sql, actor, spec, id } = await guarded(form);
   const step = form.get("direction") === "up" ? -1 : 1;
   if (!spec || !id) return;
 
@@ -362,12 +362,31 @@ export async function moveEntry(form: FormData) {
   if (from < 0 || to < 0 || to >= ids.length) return;
   [ids[from], ids[to]] = [ids[to], ids[from]];
 
-  await sql`
-    update content_entries as c
-       set sort_order = v.ord
-      from unnest(${ids}::bigint[], ${ids.map((_, i) => i)}::int[]) as v(id, ord)
-     where c.id = v.id and c.kind = ${spec.kind}
-  `;
+  const order = ids.map((_, i) => i);
+  /* Recorded against the entry that was moved, with no payload: the order is
+     not part of any one entry's content, so there is nothing to load back. */
+  try {
+    await sql`
+      with reordered as (
+        update content_entries as c
+           set sort_order = v.ord
+          from unnest(${ids}::bigint[], ${order}::int[]) as v(id, ord)
+         where c.id = v.id and c.kind = ${spec.kind}
+      )
+      insert into content_revisions (target, action, actor)
+      values (${`entry:${id}`}, 'move', ${actor})
+    `;
+  } catch (error) {
+    // A database without db/005 refuses the 'move' action. Reorder anyway,
+    // unrecorded, rather than leave the list stuck until the migration runs.
+    if ((error as { code?: string }).code !== "23514") throw error;
+    await sql`
+      update content_entries as c
+         set sort_order = v.ord
+        from unnest(${ids}::bigint[], ${order}::int[]) as v(id, ord)
+       where c.id = v.id and c.kind = ${spec.kind}
+    `;
+  }
   updateTag(spec.tag);
   refresh();
 }

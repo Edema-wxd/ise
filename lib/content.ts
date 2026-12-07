@@ -1,4 +1,4 @@
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
 import { TONE_NAMES, type Tone } from "@/components/motif-field";
 import { getSql } from "@/lib/db";
@@ -141,7 +141,26 @@ export function eventMeta(event: Event): string {
   return parts.length > 0 ? `${parts.join(". ")}.` : "Venue and dates to come.";
 }
 
-/* ---- Reading ---- */
+/* ---- Reading ----
+
+   How long a reader's answer is kept is set here, once per reader call, by
+   whether the database answered:
+
+   - It did: `days`. Publishing in the studio invalidates the reader's tag
+     straight away, so the lifetime only matters for edits made outside the
+     studio, which then show within a day.
+   - It did not (no DATABASE_URL, or the query failed) and the reader fell
+     back to the seed: `minutes`, so a blip in the database cannot pin the
+     placeholder text on the live site for long.
+
+   Both are long enough for the pages to stay prerendered. In draft mode the
+   lifetime is moot: cached scopes re-run on every request.
+*/
+
+function keepFor(answered: boolean) {
+  if (answered) cacheLife("days");
+  else cacheLife("minutes");
+}
 
 type Kind = "collection" | "project" | "event";
 
@@ -156,7 +175,10 @@ type Kind = "collection" | "project" | "event";
  */
 async function readPayloads(kind: Kind): Promise<unknown[] | null> {
   const sql = getSql();
-  if (!sql) return null;
+  if (!sql) {
+    keepFor(false);
+    return null;
+  }
 
   const { isEnabled: preview } = await draftMode();
 
@@ -175,19 +197,25 @@ async function readPayloads(kind: Kind): Promise<unknown[] | null> {
           order by sort_order, id
         `;
 
+    keepFor(true);
     return rows.map((row) => (row as { payload: unknown }).payload);
   } catch (error) {
     // Same reasoning as the inquiry form: the message can carry connection
     // details, so it stays in the log and the visitor still gets a site.
     console.error(`readPayloads(${kind}): query failed`, error);
+    keepFor(false);
     return null;
   }
 }
 
-/** Returns one settings value, or null when there is no database to ask. */
+/** Returns one settings value, or null when there is no database to ask or
+ *  the setting has never been saved. */
 async function readSetting(key: string): Promise<unknown | null> {
   const sql = getSql();
-  if (!sql) return null;
+  if (!sql) {
+    keepFor(false);
+    return null;
+  }
 
   const { isEnabled: preview } = await draftMode();
 
@@ -196,10 +224,13 @@ async function readSetting(key: string): Promise<unknown | null> {
       ? await sql`select draft as value from settings where key = ${key}`
       : await sql`select published as value from settings where key = ${key}`;
 
+    // A setting never saved is a real answer, kept as long as any other.
+    keepFor(true);
     const value = rows.length > 0 ? (rows[0] as { value: unknown }).value : null;
     return value ?? null;
   } catch (error) {
     console.error(`readSetting(${key}): query failed`, error);
+    keepFor(false);
     return null;
   }
 }

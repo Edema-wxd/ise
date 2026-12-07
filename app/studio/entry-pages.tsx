@@ -200,6 +200,7 @@ const ACTIONS: Record<string, string> = {
   revert: "Draft replaced",
   delete: "Deleted",
   restore: "Restored",
+  move: "Moved in the list",
 };
 
 /** The kind's own editor, which knows its fields. */
