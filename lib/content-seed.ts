@@ -183,7 +183,7 @@ export const PROJECTS: Project[] = [
       },
       {
         heading: "Where it runs now",
-        body: "The system underpins the current product lines and this site, which is drawn from the same motifs rather than from photography of them.",
+        body: "The system underpins the current collections and this site, which is drawn from the same motifs rather than from photography of them.",
       },
     ],
   },
@@ -197,7 +197,7 @@ export const EVENTS: Event[] = [
   },
   {
     title: "ISE Pop-Up Shop",
-    note: "Product lines sold directly, with the workbench set up in the room.",
+    note: "Collections sold directly, with the workbench set up in the room.",
   },
 ];
 

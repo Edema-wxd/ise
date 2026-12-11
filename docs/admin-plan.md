@@ -34,7 +34,7 @@ adopted rather than replaced. What it changed is marked.
 | Inbox read path | **Changed twice.** First a Neon Function ([functions/inquiries.ts](../functions/inquiries.ts)); since 4b, direct SQL from the app, like the editors. The Function keeps the hourly digest |
 | Media | **Changed.** UploadThing, not Vercel Blob. Uploads open to the studio session only |
 | Hosting | **Open, but smaller.** Vercel serves the app. `neon deploy` still applies `neon.ts` (auth settings) and deploys the inquiries Function, which since 4b only runs the hourly digest. Decide before launch whether that stays a second pipeline |
-| Content naming | **Changed.** `products` is now `collections` throughout |
+| Content naming | **Changed.** The studio's lines of work are called collections everywhere: route, copy, data model and CLAUDE.md |
 | New runtime deps | None added by this plan. `zod` was planned and not needed: the jsonb boundary is checked by hand-written guards in [lib/content.ts](../lib/content.ts) |
 
 ## Architecture
@@ -42,11 +42,11 @@ adopted rather than replaced. What it changed is marked.
 ### Content is documents, not normalized tables
 
 Each editable thing is one row holding a JSON payload shaped exactly like the
-types already exported from `lib/content.ts`. Child collections (a category's
-objects, a project's sections) stay nested arrays inside that payload.
+types already exported from `lib/content.ts`. Child lists (a collection's
+pieces, a project's sections) stay nested arrays inside that payload.
 
 This is a deliberate change from a normalized schema. Once draft/published is
-in play, normalization is a liability: publishing a category would mean
+in play, normalization is a liability: publishing a collection would mean
 diffing child rows and reconciling their order. As one document it is a column
 copy. Nothing on the site queries across objects or sections, so the
 relational power buys nothing.
@@ -66,17 +66,17 @@ rollback for free.
 ### Reading stays static
 
 `lib/content.ts` stops exporting constants and starts exporting async readers
-(`getCategories()`, `getProjects()`, `getEvents()`, `getSettings()`) returning
-the *same* exported types. Pages change from `CATEGORIES.map(...)` to
-`(await getCategories()).map(...)` and nothing else moves.
+(`getCollections()`, `getProjects()`, `getEvents()`, `getSettings()`) returning
+the *same* exported types. Pages change from `COLLECTIONS.map(...)` to
+`(await getCollections()).map(...)` and nothing else moves.
 
 Turn on `cacheComponents: true` in `next.config.mjs`. Each reader is a
 `'use cache'` scope with a `cacheTag`, so public pages still prerender:
 
 ```ts
-export async function getCategories(): Promise<Category[]> {
+export async function getCollections(): Promise<Collection[]> {
   'use cache'
-  cacheTag('content:category')
+  cacheTag('content:collection')
   const { isEnabled } = await draftMode()
   // isEnabled is the one runtime API readable inside a cache scope; cookies()
   // and headers() are not. Draft mode also forces this scope to re-execute
@@ -85,7 +85,7 @@ export async function getCategories(): Promise<Category[]> {
 }
 ```
 
-Admin mutations call `revalidateTag('content:category')` for the tags they
+Admin mutations call `revalidateTag('content:collection')` for the tags they
 touched. Edits go live in seconds with no redeploy.
 
 Two knock-on changes: `app/sitemap.ts` reads published entries from the

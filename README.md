@@ -2,7 +2,7 @@
 
 Portfolio site for ISE Studio (isestudiong.com) — jewellery, accessories,
 apparel, engraved wood and 3D objects. Portfolio only: there is no cart or
-checkout, and product interest routes to a custom-order inquiry.
+checkout, and interest in a piece routes to a custom-order inquiry.
 
 ```bash
 npm install
@@ -31,9 +31,8 @@ Every page route prerenders as static HTML; `/api/uploadthing` is the one
 dynamic route. The only client components are the header (for `aria-current`
 on the active section) and the inquiry form.
 
-Note the product lines are called **collections** throughout — route, copy and
-data model. CLAUDE.md and the SOW still say "Products"; those should be
-updated to match, or this renamed back.
+The studio's lines of work are called **collections** everywhere: the route,
+the copy, the data model and CLAUDE.md. Use that word throughout.
 
 ## Content
 
