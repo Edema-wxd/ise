@@ -2,7 +2,7 @@
 
 Portfolio site for ISE Studio (isestudiong.com) — jewellery, accessories,
 apparel, engraved wood and 3D objects. Portfolio only: there is no cart or
-checkout, and product interest routes to a custom-order inquiry.
+checkout, and interest in a piece routes to a custom-order inquiry.
 
 ```bash
 npm install
@@ -31,9 +31,8 @@ Every page route prerenders as static HTML; `/api/uploadthing` is the one
 dynamic route. The only client components are the header (for `aria-current`
 on the active section) and the inquiry form.
 
-Note the product lines are called **collections** throughout — route, copy and
-data model. CLAUDE.md and the SOW still say "Products"; those should be
-updated to match, or this renamed back.
+The studio's lines of work are called **collections** everywhere: the route,
+the copy, the data model and CLAUDE.md. Use that word throughout.
 
 ## Content
 
@@ -246,7 +245,8 @@ aspect ratios it uses.
 - **Link preview.** [app/opengraph-image.png](app/opengraph-image.png) is a
   capture of the home page with placeholder copy and no photography. Replace
   it once the real hero is in.
-- **Uploads.** Set `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` on the host.
+- **Uploads.** `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` are set on Vercel.
+  Still to do: a first real upload from the studio, once signed in.
 - **Analytics and hosting.** Still outstanding.
 - **Dependency advisories.** Next is on 16.4.6 (pinned to the 16.4 line with
   `~`), past every Next advisory through 16.4.4. `npm audit` still reports

@@ -4,7 +4,7 @@
 them from `https://<APP_ID>.ufs.sh/f/<FILE_KEY>` through `next/image`.
 
 This folder is kept for anything that genuinely has to ship with the repo —
-an OG fallback, a print asset. For the site's product, project and event
+an OG fallback, a print asset. For the site's collection, project and event
 photography, use UploadThing.
 
 ## Getting an image onto the site

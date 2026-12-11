@@ -5,7 +5,7 @@ This file guides Claude Code (or any AI coding assistant) when working in this r
 
 ## Project Summary
 
-Custom-coded portfolio website for ISE Studio (Excellence Olujide / Isestudiong.com), a Nigerian-rooted industrial design studio making jewelry, accessories, apparel, and wood/3D objects. This phase is **portfolio only** — no e-commerce checkout. Product interest is routed to a "Custom Orders" prompt (email/DM), not a cart. A Shopify storefront is a confirmed but deferred future phase; do not build storefront, cart, or checkout functionality now.
+Custom-coded portfolio website for ISE Studio (Excellence Olujide / Isestudiong.com), a Nigerian-rooted industrial design studio making jewelry, accessories, apparel, and wood/3D objects. This phase is **portfolio only** — no e-commerce checkout. Interest in a piece is routed to a "Custom Orders" prompt (email/DM), not a cart. A Shopify storefront is a confirmed but deferred future phase; do not build storefront, cart, or checkout functionality now.
 
 Reference: see the project's Scope of Work document for full deliverables, phased timeline, and client responsibilities. This file is the day-to-day build reference; the SOW is the contractual source of truth if the two ever disagree.
 
@@ -61,30 +61,30 @@ Notes:
 
 Informed by the client's existing `isestudio.myportfolio.com` IA and the "ISE: Work at 25" exhibition site tone (see SOW Section 3 for full references reviewed):
 
-- **Home** — full-bleed hero imagery, short narrative intro in brand voice, clear paths into Products and Projects
-- **Products** — organized by category (jewelry & accessories, afrocentric & gemstone pieces, engraved wood accessories, apparel, 3D design, etc.) — display only, no cart/checkout
+- **Home** — full-bleed hero imagery, short narrative intro in brand voice, clear paths into Collections and Projects
+- **Collections** — one per line of work (jewelry & accessories, afrocentric & gemstone pieces, engraved wood accessories, apparel, 3D design, etc.) — display only, no cart/checkout
 - **Projects / Case Studies** — design projects with process/story context
 - **Events / Exhibitions** — past shows (e.g., ISE Pop-Up Shop, exhibition photography)
 - **Custom Orders / Contact** — email/DM prompt for custom piece inquiries, plus a general contact form
 
-Exact category list and final copy are confirmed with the client during Discovery — treat the above as the working structure, not a rigid final spec.
+Exact collection list and final copy are confirmed with the client during Discovery — treat the above as the working structure, not a rigid final spec.
 
 ## Content Sources
 
-- Client-provided product/event photography (originally shared via iCloud albums; request a Drive/Dropbox export for direct dev access, since iCloud share links require sign-in)
+- Client-provided collection/event photography (originally shared via iCloud albums; request a Drive/Dropbox export for direct dev access, since iCloud share links require sign-in)
 - Existing `isestudio.myportfolio.com` and `workat25.myportfolio.com` content, for reference on tone/structure only — do not copy their code or templates directly, this is a fully custom build
 - Copywriting, professional photography, and logo/brand design are out of scope for this engagement (see SOW exclusions) — build with client-provided assets
 
 ## Explicitly Out of Scope (do not build)
 
 - Shopping cart, checkout, payment integration, or any Shopify wiring — this is a future phase
-- Product inventory/stock management
+- Inventory/stock management
 - Paid ad tracking pixels beyond basic analytics
 - CMS backend, unless separately agreed — confirm before adding one
 
 ## Working Conventions
 
-- Keep components small and reusable; the category-driven Products page should use a single data-driven template, not one-off pages per category
+- Keep components small and reusable; every collection page should use a single data-driven template, not one-off pages per collection
 - Respect the strict brand palette and type scale above in every component — if a design need falls outside them, flag it rather than improvising a new color/font
 - Mobile-first responsive build; verify at mobile, tablet, and desktop breakpoints before marking any page done
 - Optimize all images (compression, responsive `srcset`) given the photography-heavy nature of the site
