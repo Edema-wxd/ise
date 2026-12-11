@@ -33,7 +33,7 @@ adopted rather than replaced. What it changed is marked.
 | Admin location | **Changed.** `/studio`, with sign-in at `/auth/sign-in`. Not `/admin` |
 | Inbox read path | **Changed twice.** First a Neon Function ([functions/inquiries.ts](../functions/inquiries.ts)); since 4b, direct SQL from the app, like the editors. The Function keeps the hourly digest |
 | Media | **Changed.** UploadThing, not Vercel Blob. Uploads open to the studio session only |
-| Hosting | **Open.** Vercel was chosen for the app, but the inbox Function and auth deploy through `neon deploy`. Two pipelines for one feature; worth settling before launch |
+| Hosting | **Open, but smaller.** Vercel serves the app. `neon deploy` still applies `neon.ts` (auth settings) and deploys the inquiries Function, which since 4b only runs the hourly digest. Decide before launch whether that stays a second pipeline |
 | Content naming | **Changed.** `products` is now `collections` throughout |
 | New runtime deps | None added by this plan. `zod` was planned and not needed: the jsonb boundary is checked by hand-written guards in [lib/content.ts](../lib/content.ts) |
 
@@ -163,7 +163,7 @@ Still ours to do:
 
 - Every Phase 4 mutation re-reads the session and writes a `content_revisions` row with the actor.
 - Enabling draft mode must sit behind the same session check — the preview route is not a public bypass.
-- Rate limiting on the public inquiry form (Phase 6). Still the standing pre-launch blocker.
+- Rate limiting on the public inquiry form: done, per caller and site-wide ([lib/rate-limit.ts](../lib/rate-limit.ts), `db/003`).
 
 ## Hosting notes
 
@@ -172,7 +172,7 @@ Still ours to do:
 - Env: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (writes and migrations), `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEON_FUNCTION_INQUIRIES_BASE_URL`, `STUDIO_EMAILS`, `STUDIO_ORIGINS`, and the UploadThing variables. Most are written by `neon env pull`.
 - **Point previews at a Neon branch**, not production. Otherwise an edit made from a preview URL publishes to the live site. Auth state branches with the database, so this also keeps preview sessions separate.
 - Draft mode's `__prerender_bypass` cookie is regenerated on every build, so a preview session ends at the next deploy. Expected; worth telling the client.
-- Two deploy targets right now (the Next app, and `neon deploy` for the Function and auth). Settle this before launch.
+- Two deploy targets: the Next app on Vercel, and `neon deploy` for auth settings and the digest Function. Smaller since the inbox moved into the app; settle before launch.
 
 ## Phases
 
@@ -296,7 +296,6 @@ version points at, and over a day old. Not done: a media library to reuse an
 uploaded photo.
 
 ### 6 — Hardening and launch
-Rate limiting on the public inquiry form — the standing pre-launch blocker.
 Neon branch for previews. Backup and restore for `content_entries` and
 `settings`: once content lives only in Postgres, the repo is no longer the
 backup. Settle the two-deploy-target question. Accessibility and mobile passes
@@ -304,11 +303,18 @@ on the studio. Decide whether `/studio` moves to a chrome-free route group.
 Silence or explain the `HANGING_PROMISE_REJECTION` log noise `/studio` emits
 during prerender validation (non-fatal; the build exits 0).
 
+Already done: rate limiting on the public inquiry form, which this phase used
+to list as the standing pre-launch blocker.
+
 ## Open items
 
-- Which accounts go on `STUDIO_EMAILS`, and who holds their credentials
-- Whether a new inquiry should send email (Resend or similar) or whether the
-  unread badge is enough
+- ~~Which accounts go on `STUDIO_EMAILS`~~ Settled: two accounts, set on
+  Vercel on 2026-12-07. The list lives there, not in the repo. Each needs a
+  Neon Auth account to sign in.
+- Whether a new inquiry should send email (Resend or similar). Partly
+  settled: the studio nav shows the new-inquiry count, and the hourly digest
+  posts new inquiries to `STUDIO_WEBHOOK_URL` when that is set on the
+  Function. Open: whether that destination should be an email.
 - Whether the client wants to edit the six palette hex values from the admin.
   Recommend no: the palette is locked by the brand guide and belongs in
   `globals.css`

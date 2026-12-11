@@ -246,7 +246,8 @@ aspect ratios it uses.
 - **Link preview.** [app/opengraph-image.png](app/opengraph-image.png) is a
   capture of the home page with placeholder copy and no photography. Replace
   it once the real hero is in.
-- **Uploads.** Set `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` on the host.
+- **Uploads.** `UPLOADTHING_TOKEN` and `UPLOADTHING_APP_ID` are set on Vercel.
+  Still to do: a first real upload from the studio, once signed in.
 - **Analytics and hosting.** Still outstanding.
 - **Dependency advisories.** Next is on 16.4.6 (pinned to the 16.4 line with
   `~`), past every Next advisory through 16.4.4. `npm audit` still reports
