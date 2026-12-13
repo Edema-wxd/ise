@@ -39,7 +39,7 @@ Regenerate these from `logo.svg` if the mark changes; do not redraw it.
 
 ## Photography
 
-Product, project and event photography does not live in the repo at all — it
+Collection, project and event photography does not live in the repo at all — it
 goes to UploadThing. See [`public/photography/README.md`](../photography/README.md).
 
 This folder is only for the brand package itself: the mark, the lockup, the
