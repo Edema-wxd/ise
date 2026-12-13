@@ -61,7 +61,7 @@ export function MotifField({ tone = "coral", scale = "tile", className }: FieldP
 
 type SlotProps = {
   /** What the photograph shows. Used as alt text, so write it for someone who
-   *  cannot see the image: "Wide cuff, cast brass", not "product photo". */
+   *  cannot see the image: "Wide cuff, cast brass", not "photo of a piece". */
   describes: string;
   /** UploadThing URL. Without one the motif stands in. */
   src?: string;
